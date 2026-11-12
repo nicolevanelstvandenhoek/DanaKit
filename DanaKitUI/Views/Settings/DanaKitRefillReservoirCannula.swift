@@ -12,6 +12,10 @@ struct DanaKitRefillReservoirAndCannulaView: View {
     let unitText = String(localized: "U", comment: "Insulin unit")
 
     var body: some View {
+        elaraBody.elaraListBackground()
+    }
+
+    @ViewBuilder private var elaraBody: some View {
         List {
             Section {
                 Text(String(

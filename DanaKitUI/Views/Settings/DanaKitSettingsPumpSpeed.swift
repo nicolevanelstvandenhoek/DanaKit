@@ -10,6 +10,10 @@ struct DanaKitSettingsPumpSpeed: View {
     var didChange: ((BolusSpeed) -> Void)?
 
     var body: some View {
+        elaraBody.elaraListBackground()
+    }
+
+    @ViewBuilder private var elaraBody: some View {
         VStack(alignment: .leading) {
             VStack(alignment: .leading) {
                 List {

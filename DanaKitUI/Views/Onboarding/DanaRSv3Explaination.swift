@@ -8,6 +8,10 @@ struct DanaRSv3Explaination: View {
     let nextAction: () -> Void
 
     var body: some View {
+        elaraBody.elaraListBackground()
+    }
+
+    @ViewBuilder private var elaraBody: some View {
         VStack(alignment: .leading) {
             List {
                 Section {

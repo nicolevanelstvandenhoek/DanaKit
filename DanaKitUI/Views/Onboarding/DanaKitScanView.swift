@@ -8,6 +8,10 @@ struct DanaKitScanView: View {
     @ObservedObject var viewModel: DanaKitScanViewModel
 
     var body: some View {
+        elaraBody.elaraListBackground()
+    }
+
+    @ViewBuilder private var elaraBody: some View {
         VStack(alignment: .leading) {
             List {
                 Section(header: SectionHeader(

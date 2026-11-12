@@ -168,6 +168,10 @@ struct DanaKitSettingsView: View {
     }
 
     var body: some View {
+        elaraBody.elaraListBackground()
+    }
+
+    @ViewBuilder private var elaraBody: some View {
         List {
             Section {
                 HStack {
