@@ -17,49 +17,53 @@ struct DanaKitPumpSpeed: View {
         VStack(alignment: .leading) {
             VStack(alignment: .leading) {
                 List {
-                    Section(header: SectionHeader(label: String(
-                        localized:
-                        "Select the bolus delivery speed",
-                        comment: "Dana delivery speed body"
-                    ))) {
-                        CheckmarkListItem(
-                            title: Text(BolusSpeed.speed12.format()),
-                            description: Text("The fastest bolus speed option", comment: "bolusSpeed 12s/u"),
-                            isSelected: Binding(
-                                get: { self.speedDefault == 0 },
-                                set: { isSelected in
-                                    if isSelected {
-                                        self.speedDefault = 0
+                    Group {
+                        Section(header: SectionHeader(label: String(
+                            localized:
+                            "Select the bolus delivery speed",
+                            comment: "Dana delivery speed body"
+                        ))) {
+                            CheckmarkListItem(
+                                title: Text(BolusSpeed.speed12.format()),
+                                description: Text("The fastest bolus speed option", comment: "bolusSpeed 12s/u"),
+                                isSelected: Binding(
+                                    get: { self.speedDefault == 0 },
+                                    set: { isSelected in
+                                        if isSelected {
+                                            self.speedDefault = 0
+                                        }
                                     }
-                                }
+                                )
                             )
-                        )
-                        CheckmarkListItem(
-                            title: Text(BolusSpeed.speed30.format()),
-                            description: Text("The middle bolus speed option", comment: "bolusSpeed 30s/u"),
-                            isSelected: Binding(
-                                get: { self.speedDefault == 1 },
-                                set: { isSelected in
-                                    if isSelected {
-                                        self.speedDefault = 1
+                            CheckmarkListItem(
+                                title: Text(BolusSpeed.speed30.format()),
+                                description: Text("The middle bolus speed option", comment: "bolusSpeed 30s/u"),
+                                isSelected: Binding(
+                                    get: { self.speedDefault == 1 },
+                                    set: { isSelected in
+                                        if isSelected {
+                                            self.speedDefault = 1
+                                        }
                                     }
-                                }
+                                )
                             )
-                        )
-                        CheckmarkListItem(
-                            title: Text(BolusSpeed.speed60.format()),
-                            description: Text("The slowest bolus speed option", comment: "bolusSpeed 60s/u"),
-                            isSelected: Binding(
-                                get: { self.speedDefault == 2 },
-                                set: { isSelected in
-                                    if isSelected {
-                                        self.speedDefault = 2
+                            CheckmarkListItem(
+                                title: Text(BolusSpeed.speed60.format()),
+                                description: Text("The slowest bolus speed option", comment: "bolusSpeed 60s/u"),
+                                isSelected: Binding(
+                                    get: { self.speedDefault == 2 },
+                                    set: { isSelected in
+                                        if isSelected {
+                                            self.speedDefault = 2
+                                        }
                                     }
-                                }
+                                )
                             )
-                        )
+                        }
                     }
+                    .elaraRows()
                 }
+                .elaraListBackground()
             }
 
             Spacer()

@@ -65,55 +65,59 @@ struct ManualTempBasalEntryView: View {
         NavigationView {
             VStack {
                 List {
-                    Section {
-                        HStack {
-                            Text("Rate", comment: "Label text for basal rate summary")
-                            Spacer()
-                            Text(
-                                String(
-                                    format:
+                    Group {
+                        Section {
+                            HStack {
+                                Text("Rate", comment: "Label text for basal rate summary")
+                                Spacer()
+                                Text(
                                     String(
-                                        localized: "%@ for %@",
-                                        comment: "Summary string for temporary basal rate configuration page"
-                                    ),
-                                    rateEntered.formatted(.percent),
-                                    formatDuration(durationEntered)
+                                        format:
+                                        String(
+                                            localized: "%@ for %@",
+                                            comment: "Summary string for temporary basal rate configuration page"
+                                        ),
+                                        rateEntered.formatted(.percent),
+                                        formatDuration(durationEntered)
+                                    )
                                 )
+                            }
+                            HStack {
+                                Picker(selection: $rateEntered) {
+                                    ForEach(allowedRates, id: \.self) { rate in
+                                        Text(
+                                            String(
+                                                format: String(localized: "%@ (%@ U/hr)", comment: "MTB rate"),
+                                                rate.formatted(.percent),
+                                                String(format: "%.2f", currentScheduledBasal * (Double(rate) / 100))
+                                            )
+                                        )
+                                    }
+                                } label: {
+                                    EmptyView()
+                                }
+                                .pickerStyle(.wheel)
+                                Picker(selection: $durationEntered) {
+                                    ForEach(allowedDurations, id: \.self) { duration in
+                                        Text(formatDuration(duration))
+                                    }
+                                } label: {
+                                    EmptyView()
+                                }
+                                .pickerStyle(.wheel)
+                            }
+                            .frame(maxHeight: 162.0)
+                            .alert(isPresented: $showingMissingConfigAlert, content: { missingConfigAlert })
+                        } footer: {
+                            Text(
+                                "Your insulin delivery will not be automatically adjusted until the temporary basal rate finishes or is canceled.",
+                                comment: "Description text on manual temp basal action sheet"
                             )
                         }
-                        HStack {
-                            Picker(selection: $rateEntered) {
-                                ForEach(allowedRates, id: \.self) { rate in
-                                    Text(
-                                        String(
-                                            format: String(localized: "%@ (%@ U/hr)", comment: "MTB rate"),
-                                            rate.formatted(.percent),
-                                            String(format: "%.2f", currentScheduledBasal * (Double(rate) / 100))
-                                        )
-                                    )
-                                }
-                            } label: {
-                                EmptyView()
-                            }
-                            .pickerStyle(.wheel)
-                            Picker(selection: $durationEntered) {
-                                ForEach(allowedDurations, id: \.self) { duration in
-                                    Text(formatDuration(duration))
-                                }
-                            } label: {
-                                EmptyView()
-                            }
-                            .pickerStyle(.wheel)
-                        }
-                        .frame(maxHeight: 162.0)
-                        .alert(isPresented: $showingMissingConfigAlert, content: { missingConfigAlert })
-                    } footer: {
-                        Text(
-                            "Your insulin delivery will not be automatically adjusted until the temporary basal rate finishes or is canceled.",
-                            comment: "Description text on manual temp basal action sheet"
-                        )
                     }
+                    .elaraRows()
                 }
+                .elaraListBackground()
                 Button(action: {
                     enacting = true
                     enactBasal?(rateEntered, durationEntered) { error in

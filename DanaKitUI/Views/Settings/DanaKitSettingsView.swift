@@ -173,369 +173,373 @@ struct DanaKitSettingsView: View {
 
     @ViewBuilder private var elaraBody: some View {
         List {
-            Section {
-                HStack {
-                    Spacer()
-                    Image(uiImage: UIImage(named: imageName, in: Bundle(for: DanaKitHUDProvider.self), compatibleWith: nil)!)
-                        .resizable()
-                        .scaledToFit()
-                        .padding(.horizontal)
-                        .frame(height: 200)
-                    Spacer()
-                }
-
-                HStack(alignment: .top) {
-                    deliveryStatus
-                    Spacer()
-                    reservoirStatus
-                }
-                .padding(.bottom, 5)
-
-                if viewModel.showPumpTimeSyncWarning {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Time Change Detected", comment: "title for time change detected notice")
-                            .font(Font.subheadline.weight(.bold))
-                        Text(
-                            "The time on your pump is different from the current time. Your pump’s time controls your scheduled therapy settings. Scroll down to Pump Time row to review the time difference and configure your pump.",
-                            comment: "description for time change detected notice"
-                        )
-                        .font(Font.footnote.weight(.semibold))
-                    }.padding(.vertical, 8)
-                }
-            }
-
-            Section {
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    pumpManagementActionCard(
-                        title: viewModel.isSuspended
-                            ? String(localized: "Resume Delivery", comment: "Dana settings resume delivery")
-                            : String(localized: "Suspend Delivery", comment: "Dana settings suspend delivery"),
-                        systemImage: viewModel.isSuspended ? "play.circle.fill" : "pause.circle.fill",
-                        iconColor: viewModel.isSuspended ? Color.accentColor : guidanceColors.warning
-                    ) {
-                        viewModel.suspendResumeButtonPressed()
-                    }
-
-                    if viewModel.isTempBasal {
-                        pumpManagementActionCard(
-                            title: String(localized: "Stop Temp Basal", comment: "Dana settings stop temp basal"),
-                            systemImage: "xmark.circle.fill",
-                            iconColor: Color.accentColor
-                        ) {
-                            viewModel.stopTempBasal()
-                        }
-                    } else {
-                        pumpManagementActionCard(
-                            title: String(localized: "Set manual temp basal", comment: "Dana settings set manual temp basal"),
-                            systemImage: "plus.circle.fill",
-                            iconColor: Color.accentColor,
-                            disabled: viewModel.isSuspended
-                        ) {
-                            isManualTempBasalOptionsPresented = true
-                        }
-                        .sheet(isPresented: $isManualTempBasalOptionsPresented) {
-                            ManualTempBasalEntryView(
-                                currentScheduledBasal: viewModel.getScheduledBasal(),
-                                enactBasal: { rate, duration, completion in
-                                    viewModel.enactManualTempBasal(rate, for: duration) { error in
-                                        completion(error)
-                                        if error == nil {
-                                            isManualTempBasalOptionsPresented = false
-                                        }
-                                    }
-                                },
-                                didCancel: {
-                                    isManualTempBasalOptionsPresented = false
-                                }
-                            )
-                        }
-                    }
-                }
-                .padding(.vertical, 4)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            } header: {
-                Text("Manage", comment: "The title of the manage section in DanaKit settings")
-            }
-
-            Section {
-                Button(action: {
-                    viewModel.syncData()
-                }) {
+            Group {
+                Section {
                     HStack {
-                        Text("Sync pump data", comment: "DanaKit sync pump")
                         Spacer()
-                        if viewModel.isSyncing {
-                            ActivityIndicator(isAnimating: .constant(true), style: .medium)
-                        }
-                    }
-                }
-                .disabled(viewModel.isUpdatingPumpState || viewModel.isSyncing)
-
-                if viewModel.isUsingContinuousMode {
-                    if !viewModel.isConnected {
-                        Button(action: {
-                            viewModel.reconnect()
-                        }) {
-                            HStack {
-                                Text("Reconnect to pump", comment: "DanaKit reconnect")
-                                Spacer()
-                                if viewModel.isTogglingConnection {
-                                    ActivityIndicator(isAnimating: .constant(true), style: .medium)
-                                }
-                            }
-                        }
-                        .disabled(viewModel.isTogglingConnection)
-                    } else {
-                        Button(action: {
-                            viewModel.showingDisconnectReminder = true
-                        }) {
-                            HStack {
-                                Text("Disconnect from pump", comment: "DanaKit disconnect")
-                                Spacer()
-                                if viewModel.isTogglingConnection {
-                                    ActivityIndicator(isAnimating: .constant(true), style: .medium)
-                                }
-                            }
-                        }
-                        .disabled(viewModel.isTogglingConnection)
-                        .actionSheet(isPresented: $viewModel.showingDisconnectReminder) {
-                            disconnectReminder
-                        }
+                        Image(uiImage: UIImage(named: imageName, in: Bundle(for: DanaKitHUDProvider.self), compatibleWith: nil)!)
+                            .resizable()
+                            .scaledToFit()
+                            .padding(.horizontal)
+                            .frame(height: 200)
+                        Spacer()
                     }
 
-                    HStack {
-                        Text("Status", comment: "Text for status")
-                            .foregroundColor(Color.primary)
+                    HStack(alignment: .top) {
+                        deliveryStatus
                         Spacer()
-                        HStack(spacing: 10) {
-                            continuousConnectionStatusText
-                            continuousConnectionStatusIcon
-                        }
+                        reservoirStatus
                     }
-                }
+                    .padding(.bottom, 5)
 
-                HStack {
-                    Text("Last sync", comment: "Text for last sync")
-                        .foregroundColor(Color.primary)
-                    Spacer()
-                    Text(String(viewModel.formatDate(viewModel.lastSync)))
-                        .foregroundColor(.secondary)
-                }
-
-                if let reservoirAge = viewModel.reservoirAge {
-                    HStack {
-                        Text("Insulin age", comment: "Text for reservoir age")
-                            .foregroundColor(Color.primary)
-                        Spacer()
-                        Text(String(reservoirAge))
-                            .foregroundColor(.secondary)
-                    }
-                    .onLongPressGesture(perform: {
-                        viewModel.updateReservoirAge()
-                    })
-                }
-
-                if let cannulaAge = viewModel.cannulaAge {
-                    HStack {
-                        Text("Cannula age", comment: "Text for cannula age")
-                            .foregroundColor(Color.primary)
-                        Spacer()
-                        Text(String(cannulaAge))
-                            .foregroundColor(.secondary)
-                    }
-                    .onLongPressGesture(perform: {
-                        viewModel.updateCannulaAge()
-                    })
-                }
-
-                if let batteryAge = viewModel.batteryAge {
-                    HStack {
-                        Text("Battery age", comment: "Text for battery age")
-                            .foregroundColor(Color.primary)
-                        Spacer()
-                        Text(String(batteryAge))
-                            .foregroundColor(.secondary)
-                    }
-                    .onLongPressGesture(perform: {
-                        viewModel.updateBatteryAge()
-                    })
-                }
-            } header: {
-                Text("Sync", comment: "The title of the sync section in DanaKit settings")
-            }
-
-            Section {
-                Button(action: { viewModel.toInsulinType() }) {
-                    HStack(spacing: 5) {
-                        Text("Insulin Type", comment: "Text for confidence reminders navigation link")
-                        Spacer()
-                        Text(viewModel.insulinType.brandName)
-                            .foregroundColor(.secondary)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: UIFont.systemFontSize, weight: .bold))
-                            .foregroundStyle(.secondary)
-                    }
-                    .foregroundColor(Color.primary)
-                }
-                Button(action: { viewModel.toBolusSpeed() }) {
-                    HStack(spacing: 5) {
-                        Text("Delivery speed", comment: "Title for delivery speed")
-                        Spacer()
-                        Text(viewModel.bolusSpeed.format())
-                            .foregroundColor(.secondary)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: UIFont.systemFontSize, weight: .bold))
-                            .foregroundStyle(.secondary)
-                    }
-                    .foregroundColor(Color.primary)
-                }
-                Button(action: { viewModel.toUserOptions() }) {
-                    HStack {
-                        Text("User options", comment: "Title for user options")
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: UIFont.systemFontSize, weight: .bold))
-                            .foregroundStyle(.secondary)
-                    }
-                    .foregroundColor(Color.primary)
-                }
-                Button(action: {
-                    viewModel.showingBlindReservoirCannulaRefill = true
-                }) {
-                    HStack {
-                        Text("Reservoir/cannula refill", comment: "Title for reservoir/cannula refill")
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: UIFont.systemFontSize, weight: .bold))
-                            .foregroundStyle(.secondary)
-                    }
-                    .foregroundColor(Color.primary)
-                }
-                .actionSheet(isPresented: $viewModel.showingBlindReservoirCannulaRefill) {
-                    blindReservoirCannulaRefill
-                }
-            } header: {
-                Text("Configuration", comment: "The title of the configuration section in DanaKit settings")
-            }
-
-            Section {
-                HStack {
-                    Text("Pump name", comment: "Text for Dana pump name")
-                        .foregroundColor(Color.primary)
-                    Spacer()
-                    Text(viewModel.deviceName ?? "")
-                        .foregroundColor(.secondary)
-                }
-                .onLongPressGesture(perform: {
-                    viewModel.showingSilentTone = true
-                })
-                .actionSheet(isPresented: $viewModel.showingSilentTone) {
-                    silentTone
-                }
-                HStack {
-                    Text("Hardware model", comment: "Text for hardware model")
-                        .foregroundColor(Color.primary)
-                    Spacer()
-                    Text(String(viewModel.hardwareModel ?? 0))
-                        .foregroundColor(.secondary)
-                }
-                HStack {
-                    Text("Firmware version", comment: "Text for firmware version")
-                        .foregroundColor(Color.primary)
-                    Spacer()
-                    Text(String(viewModel.firmwareVersion ?? 0))
-                        .foregroundColor(.secondary)
-                }
-                .onLongPressGesture(perform: {
-                    viewModel.showingBleModeSwitch = true
-                })
-                .actionSheet(isPresented: $viewModel.showingBleModeSwitch) {
-                    bleModeSwitch
-                }
-                HStack {
-                    Text("Basal profile", comment: "Text for Basal profile")
-                        .foregroundColor(Color.primary)
-                    Spacer()
-                    Text(viewModel.transformBasalProfile(viewModel.basalProfileNumber))
-                        .foregroundColor(.secondary)
-                }
-                HStack {
-                    Text("Battery level", comment: "Text for Battery level")
-                        .foregroundColor(Color.primary)
-                    Spacer()
-                    Text(String(viewModel.batteryLevel) + "%")
-                        .foregroundColor(.secondary)
-                }
-                .onLongPressGesture(perform: {
-                    viewModel.showingBolusSyncingDisabled = true
-                })
-                .actionSheet(isPresented: $viewModel.showingBolusSyncingDisabled) {
-                    disableBolusSync
-                }
-            } header: {
-                Text("Pump information", comment: "The title of the pump information section in DanaKit settings")
-            }
-
-            Section {
-                HStack {
-                    Text("Pump time", comment: "Text for pump time")
-                        .foregroundColor(Color.primary)
-                    Spacer()
                     if viewModel.showPumpTimeSyncWarning {
-                        Image(systemName: "clock.fill")
-                            .foregroundColor(guidanceColors.warning)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Time Change Detected", comment: "title for time change detected notice")
+                                .font(Font.subheadline.weight(.bold))
+                            Text(
+                                "The time on your pump is different from the current time. Your pump’s time controls your scheduled therapy settings. Scroll down to Pump Time row to review the time difference and configure your pump.",
+                                comment: "description for time change detected notice"
+                            )
+                            .font(Font.footnote.weight(.semibold))
+                        }.padding(.vertical, 8)
                     }
-                    Text(String(viewModel.formatDate(viewModel.pumpTime)))
-                        .foregroundColor(viewModel.showPumpTimeSyncWarning ? guidanceColors.warning : .secondary)
                 }
-                HStack {
-                    Text("Checked at", comment: "Text for pump time synced at")
+
+                Section {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                        pumpManagementActionCard(
+                            title: viewModel.isSuspended
+                                ? String(localized: "Resume Delivery", comment: "Dana settings resume delivery")
+                                : String(localized: "Suspend Delivery", comment: "Dana settings suspend delivery"),
+                            systemImage: viewModel.isSuspended ? "play.circle.fill" : "pause.circle.fill",
+                            iconColor: viewModel.isSuspended ? Color.accentColor : guidanceColors.warning
+                        ) {
+                            viewModel.suspendResumeButtonPressed()
+                        }
+
+                        if viewModel.isTempBasal {
+                            pumpManagementActionCard(
+                                title: String(localized: "Stop Temp Basal", comment: "Dana settings stop temp basal"),
+                                systemImage: "xmark.circle.fill",
+                                iconColor: Color.accentColor
+                            ) {
+                                viewModel.stopTempBasal()
+                            }
+                        } else {
+                            pumpManagementActionCard(
+                                title: String(localized: "Set manual temp basal", comment: "Dana settings set manual temp basal"),
+                                systemImage: "plus.circle.fill",
+                                iconColor: Color.accentColor,
+                                disabled: viewModel.isSuspended
+                            ) {
+                                isManualTempBasalOptionsPresented = true
+                            }
+                            .sheet(isPresented: $isManualTempBasalOptionsPresented) {
+                                ManualTempBasalEntryView(
+                                    currentScheduledBasal: viewModel.getScheduledBasal(),
+                                    enactBasal: { rate, duration, completion in
+                                        viewModel.enactManualTempBasal(rate, for: duration) { error in
+                                            completion(error)
+                                            if error == nil {
+                                                isManualTempBasalOptionsPresented = false
+                                            }
+                                        }
+                                    },
+                                    didCancel: {
+                                        isManualTempBasalOptionsPresented = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    .padding(.vertical, 4)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                } header: {
+                    Text("Manage", comment: "The title of the manage section in DanaKit settings")
+                }
+
+                Section {
+                    Button(action: {
+                        viewModel.syncData()
+                    }) {
+                        HStack {
+                            Text("Sync pump data", comment: "DanaKit sync pump")
+                            Spacer()
+                            if viewModel.isSyncing {
+                                ActivityIndicator(isAnimating: .constant(true), style: .medium)
+                            }
+                        }
+                    }
+                    .disabled(viewModel.isUpdatingPumpState || viewModel.isSyncing)
+
+                    if viewModel.isUsingContinuousMode {
+                        if !viewModel.isConnected {
+                            Button(action: {
+                                viewModel.reconnect()
+                            }) {
+                                HStack {
+                                    Text("Reconnect to pump", comment: "DanaKit reconnect")
+                                    Spacer()
+                                    if viewModel.isTogglingConnection {
+                                        ActivityIndicator(isAnimating: .constant(true), style: .medium)
+                                    }
+                                }
+                            }
+                            .disabled(viewModel.isTogglingConnection)
+                        } else {
+                            Button(action: {
+                                viewModel.showingDisconnectReminder = true
+                            }) {
+                                HStack {
+                                    Text("Disconnect from pump", comment: "DanaKit disconnect")
+                                    Spacer()
+                                    if viewModel.isTogglingConnection {
+                                        ActivityIndicator(isAnimating: .constant(true), style: .medium)
+                                    }
+                                }
+                            }
+                            .disabled(viewModel.isTogglingConnection)
+                            .actionSheet(isPresented: $viewModel.showingDisconnectReminder) {
+                                disconnectReminder
+                            }
+                        }
+
+                        HStack {
+                            Text("Status", comment: "Text for status")
+                                .foregroundColor(Color.primary)
+                            Spacer()
+                            HStack(spacing: 10) {
+                                continuousConnectionStatusText
+                                continuousConnectionStatusIcon
+                            }
+                        }
+                    }
+
+                    HStack {
+                        Text("Last sync", comment: "Text for last sync")
+                            .foregroundColor(Color.primary)
+                        Spacer()
+                        Text(String(viewModel.formatDate(viewModel.lastSync)))
+                            .foregroundColor(.secondary)
+                    }
+
+                    if let reservoirAge = viewModel.reservoirAge {
+                        HStack {
+                            Text("Insulin age", comment: "Text for reservoir age")
+                                .foregroundColor(Color.primary)
+                            Spacer()
+                            Text(String(reservoirAge))
+                                .foregroundColor(.secondary)
+                        }
+                        .onLongPressGesture(perform: {
+                            viewModel.updateReservoirAge()
+                        })
+                    }
+
+                    if let cannulaAge = viewModel.cannulaAge {
+                        HStack {
+                            Text("Cannula age", comment: "Text for cannula age")
+                                .foregroundColor(Color.primary)
+                            Spacer()
+                            Text(String(cannulaAge))
+                                .foregroundColor(.secondary)
+                        }
+                        .onLongPressGesture(perform: {
+                            viewModel.updateCannulaAge()
+                        })
+                    }
+
+                    if let batteryAge = viewModel.batteryAge {
+                        HStack {
+                            Text("Battery age", comment: "Text for battery age")
+                                .foregroundColor(Color.primary)
+                            Spacer()
+                            Text(String(batteryAge))
+                                .foregroundColor(.secondary)
+                        }
+                        .onLongPressGesture(perform: {
+                            viewModel.updateBatteryAge()
+                        })
+                    }
+                } header: {
+                    Text("Sync", comment: "The title of the sync section in DanaKit settings")
+                }
+
+                Section {
+                    Button(action: { viewModel.toInsulinType() }) {
+                        HStack(spacing: 5) {
+                            Text("Insulin Type", comment: "Text for confidence reminders navigation link")
+                            Spacer()
+                            Text(viewModel.insulinType.brandName)
+                                .foregroundColor(.secondary)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: UIFont.systemFontSize, weight: .bold))
+                                .foregroundStyle(.secondary)
+                        }
                         .foregroundColor(Color.primary)
-                    Spacer()
-                    Text(String(viewModel.formatDate(viewModel.pumpTimeSyncedAt)))
-                        .foregroundColor(.secondary)
+                    }
+                    Button(action: { viewModel.toBolusSpeed() }) {
+                        HStack(spacing: 5) {
+                            Text("Delivery speed", comment: "Title for delivery speed")
+                            Spacer()
+                            Text(viewModel.bolusSpeed.format())
+                                .foregroundColor(.secondary)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: UIFont.systemFontSize, weight: .bold))
+                                .foregroundStyle(.secondary)
+                        }
+                        .foregroundColor(Color.primary)
+                    }
+                    Button(action: { viewModel.toUserOptions() }) {
+                        HStack {
+                            Text("User options", comment: "Title for user options")
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: UIFont.systemFontSize, weight: .bold))
+                                .foregroundStyle(.secondary)
+                        }
+                        .foregroundColor(Color.primary)
+                    }
+                    Button(action: {
+                        viewModel.showingBlindReservoirCannulaRefill = true
+                    }) {
+                        HStack {
+                            Text("Reservoir/cannula refill", comment: "Title for reservoir/cannula refill")
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: UIFont.systemFontSize, weight: .bold))
+                                .foregroundStyle(.secondary)
+                        }
+                        .foregroundColor(Color.primary)
+                    }
+                    .actionSheet(isPresented: $viewModel.showingBlindReservoirCannulaRefill) {
+                        blindReservoirCannulaRefill
+                    }
+                } header: {
+                    Text("Configuration", comment: "The title of the configuration section in DanaKit settings")
                 }
 
-                Toggle(
-                    String(localized: "Nightly pump time sync", comment: "Text for Nightly pump time sync"),
-                    isOn: $viewModel.nightlyPumpTimeSync
-                )
-                .onChange(of: viewModel.nightlyPumpTimeSync) { value in
-                    viewModel.updateNightlyPumpTimeSync(value)
+                Section {
+                    HStack {
+                        Text("Pump name", comment: "Text for Dana pump name")
+                            .foregroundColor(Color.primary)
+                        Spacer()
+                        Text(viewModel.deviceName ?? "")
+                            .foregroundColor(.secondary)
+                    }
+                    .onLongPressGesture(perform: {
+                        viewModel.showingSilentTone = true
+                    })
+                    .actionSheet(isPresented: $viewModel.showingSilentTone) {
+                        silentTone
+                    }
+                    HStack {
+                        Text("Hardware model", comment: "Text for hardware model")
+                            .foregroundColor(Color.primary)
+                        Spacer()
+                        Text(String(viewModel.hardwareModel ?? 0))
+                            .foregroundColor(.secondary)
+                    }
+                    HStack {
+                        Text("Firmware version", comment: "Text for firmware version")
+                            .foregroundColor(Color.primary)
+                        Spacer()
+                        Text(String(viewModel.firmwareVersion ?? 0))
+                            .foregroundColor(.secondary)
+                    }
+                    .onLongPressGesture(perform: {
+                        viewModel.showingBleModeSwitch = true
+                    })
+                    .actionSheet(isPresented: $viewModel.showingBleModeSwitch) {
+                        bleModeSwitch
+                    }
+                    HStack {
+                        Text("Basal profile", comment: "Text for Basal profile")
+                            .foregroundColor(Color.primary)
+                        Spacer()
+                        Text(viewModel.transformBasalProfile(viewModel.basalProfileNumber))
+                            .foregroundColor(.secondary)
+                    }
+                    HStack {
+                        Text("Battery level", comment: "Text for Battery level")
+                            .foregroundColor(Color.primary)
+                        Spacer()
+                        Text(String(viewModel.batteryLevel) + "%")
+                            .foregroundColor(.secondary)
+                    }
+                    .onLongPressGesture(perform: {
+                        viewModel.showingBolusSyncingDisabled = true
+                    })
+                    .actionSheet(isPresented: $viewModel.showingBolusSyncingDisabled) {
+                        disableBolusSync
+                    }
+                } header: {
+                    Text("Pump information", comment: "The title of the pump information section in DanaKit settings")
                 }
 
-                Button(action: {
-                    viewModel.showingTimeSyncConfirmation = true
-                }) {
-                    Text("Manually sync Pump time", comment: "Label for syncing the time on the pump")
-                        .foregroundColor(.accentColor)
+                Section {
+                    HStack {
+                        Text("Pump time", comment: "Text for pump time")
+                            .foregroundColor(Color.primary)
+                        Spacer()
+                        if viewModel.showPumpTimeSyncWarning {
+                            Image(systemName: "clock.fill")
+                                .foregroundColor(guidanceColors.warning)
+                        }
+                        Text(String(viewModel.formatDate(viewModel.pumpTime)))
+                            .foregroundColor(viewModel.showPumpTimeSyncWarning ? guidanceColors.warning : .secondary)
+                    }
+                    HStack {
+                        Text("Checked at", comment: "Text for pump time synced at")
+                            .foregroundColor(Color.primary)
+                        Spacer()
+                        Text(String(viewModel.formatDate(viewModel.pumpTimeSyncedAt)))
+                            .foregroundColor(.secondary)
+                    }
+
+                    Toggle(
+                        String(localized: "Nightly pump time sync", comment: "Text for Nightly pump time sync"),
+                        isOn: $viewModel.nightlyPumpTimeSync
+                    )
+                    .onChange(of: viewModel.nightlyPumpTimeSync) { value in
+                        viewModel.updateNightlyPumpTimeSync(value)
+                    }
+
+                    Button(action: {
+                        viewModel.showingTimeSyncConfirmation = true
+                    }) {
+                        Text("Manually sync Pump time", comment: "Label for syncing the time on the pump")
+                            .foregroundColor(.accentColor)
+                    }
+                    .disabled(viewModel.isSyncing)
+                    .actionSheet(isPresented: $viewModel.showingTimeSyncConfirmation) {
+                        syncPumpTime
+                    }
+                } header: {
+                    Text("Pump time", comment: "The title of the pump time section in DanaKit settings")
                 }
-                .disabled(viewModel.isSyncing)
-                .actionSheet(isPresented: $viewModel.showingTimeSyncConfirmation) {
-                    syncPumpTime
+
+                Section {
+                    Button(action: { self.isSharePresented = true }) {
+                        Text("Share Dana pump logs", comment: "DanaKit share logs")
+                    }
+                    .sheet(isPresented: $isSharePresented, onDismiss: {}, content: {
+                        ActivityViewController(activityItems: viewModel.getLogs())
+                    })
+
+                    Button(action: { viewModel.showingDeleteConfirmation = true }) {
+                        Text("Delete Pump", comment: "Label for PumpManager deletion button")
+                            .foregroundColor(guidanceColors.critical)
+                    }
+                    .actionSheet(isPresented: $viewModel.showingDeleteConfirmation) {
+                        removePumpManagerActionSheet
+                    }
                 }
-            } header: {
-                Text("Pump time", comment: "The title of the pump time section in DanaKit settings")
             }
-
-            Section {
-                Button(action: { self.isSharePresented = true }) {
-                    Text("Share Dana pump logs", comment: "DanaKit share logs")
-                }
-                .sheet(isPresented: $isSharePresented, onDismiss: {}, content: {
-                    ActivityViewController(activityItems: viewModel.getLogs())
-                })
-
-                Button(action: { viewModel.showingDeleteConfirmation = true }) {
-                    Text("Delete Pump", comment: "Label for PumpManager deletion button")
-                        .foregroundColor(guidanceColors.critical)
-                }
-                .actionSheet(isPresented: $viewModel.showingDeleteConfirmation) {
-                    removePumpManagerActionSheet
-                }
-            }
+            .elaraRows()
         }
+        .elaraListBackground()
         .listStyle(InsetGroupedListStyle())
         .navigationBarItems(trailing: doneButton)
     }

@@ -14,29 +14,33 @@ struct DanaKitScanView: View {
     @ViewBuilder private var elaraBody: some View {
         VStack(alignment: .leading) {
             List {
-                Section(header: SectionHeader(
-                    label: !$viewModel.isConnecting.wrappedValue ?
-                        String(localized: "Scanning", comment: "Scanning text") :
-                        String(localized: "Connecting", comment: "Connecting text")
-                )) {
-                    ForEach($viewModel.scannedDevices) { $result in
-                        Button(action: { viewModel.connect($result.wrappedValue) }) {
-                            HStack {
-                                Text($result.name.wrappedValue)
-                                Spacer()
-                                if !$viewModel.isConnecting.wrappedValue {
-                                    NavigationLink.empty
-                                } else if $result.name.wrappedValue == viewModel.connectingTo {
-                                    ActivityIndicator(isAnimating: .constant(true), style: .medium)
+                Group {
+                    Section(header: SectionHeader(
+                        label: !$viewModel.isConnecting.wrappedValue ?
+                            String(localized: "Scanning", comment: "Scanning text") :
+                            String(localized: "Connecting", comment: "Connecting text")
+                    )) {
+                        ForEach($viewModel.scannedDevices) { $result in
+                            Button(action: { viewModel.connect($result.wrappedValue) }) {
+                                HStack {
+                                    Text($result.name.wrappedValue)
+                                    Spacer()
+                                    if !$viewModel.isConnecting.wrappedValue {
+                                        NavigationLink.empty
+                                    } else if $result.name.wrappedValue == viewModel.connectingTo {
+                                        ActivityIndicator(isAnimating: .constant(true), style: .medium)
+                                    }
                                 }
+                                .padding(.horizontal)
                             }
-                            .padding(.horizontal)
+                            .disabled($viewModel.isConnecting.wrappedValue)
+                            .buttonStyle(.plain)
                         }
-                        .disabled($viewModel.isConnecting.wrappedValue)
-                        .buttonStyle(.plain)
                     }
                 }
+                .elaraRows()
             }
+            .elaraListBackground()
         }
         .navigationBarHidden(false)
         .toolbar {
